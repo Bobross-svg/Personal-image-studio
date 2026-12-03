@@ -130,6 +130,22 @@
 <div class="card-note"><b>Candidate model</b><p>We are evaluating a quantised Tiny SD ONNX model variant listed at approximately 707 MB. The model is intended for local browser inference through ONNX Runtime Web and WebGPU. Actual runtime compatibility and memory use still need to be tested.</p></div>
 <div class="card-note"><b>Privacy</b><p>This check requests public model-repository metadata only. It does not upload photos, prompts or personal files, and it does not download model weights. The next stage will ask before downloading the model.</p></div>
 
+
+<div class="divider"></div>
+<h3>Stage 6 · ONNX Runtime compatibility</h3>
+<p class="sub">Runs a tiny local ONNX Add model through ONNX Runtime Web. It separately attempts WebGPU, WebGL and WebAssembly (CPU). The model file is bundled with this website; the ONNX Runtime JavaScript library is fetched from jsDelivr when you run the test. No photos or prompts are used.</p>
+<button class="primary" id="runOnnx">Run ONNX Runtime test</button>
+<div id="onnxStatus" class="notice" role="status">Not run yet. This test downloads the ONNX Runtime library only when started; it does not download an image-generation model.</div>
+<div class="diag-list">
+<div class="diag-row"><div><b>ONNX Runtime library</b><small>Load browser inference runtime</small></div><span class="status pending" id="ortLibrary">Not tested</span></div>
+<div class="diag-row"><div><b>WebGPU execution provider</b><small>Run tiny ONNX model on GPU</small></div><span class="status pending" id="ortGpu">Not tested</span></div>
+<div class="diag-row"><div><b>WebGL execution provider</b><small>Try browser graphics acceleration</small></div><span class="status pending" id="ortGl">Not tested</span></div>
+<div class="diag-row"><div><b>WebAssembly CPU provider</b><small>Run same model using CPU fallback</small></div><span class="status pending" id="ortCpu">Not tested</span></div>
+<div class="diag-row"><div><b>Numerical verification</b><small>Expected output for input 2.0 is 4.0</small></div><span class="status pending" id="ortVerify">Not tested</span></div>
+</div>
+<div class="card-note"><b>Privacy and network note</b><p>The test model is a tiny file hosted alongside this app. The ONNX Runtime library is fetched from jsDelivr when the test starts, so your browser contacts that library CDN. No photo, prompt or personal file is sent. After the runtime loads, the test inference itself runs locally.</p></div>
+<div class="card-note"><b>Important</b><p>This is a tiny runtime compatibility test, not a diffusion model. Passing it does not prove that a 707 MB image-generation model will fit or run. The WebGPU, WebGL and CPU providers may have different results on iOS Safari.</p></div>
+
 </section>
 </main>
 <footer><span>Personal Image Studio</span><span>iPhone diagnostic build</span></footer>

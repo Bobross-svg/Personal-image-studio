@@ -219,3 +219,33 @@ async function runModelReadiness(){
  btn.disabled=false;btn.textContent="Run model readiness check";
 }
 $("#runModelReady").addEventListener("click",runModelReadiness);
+
+
+function setOnnx(id,state,label){const el=document.getElementById(id);if(el){el.className="status "+state;el.textContent=label}}
+function loadScript(src){return new Promise((resolve,reject)=>{const old=document.querySelector('script[data-ort="'+src+'"]');if(old){if(window.ort)return resolve();old.remove()}const script=document.createElement('script');script.src=src;script.async=true;script.dataset.ort=src;script.onload=()=>resolve();script.onerror=()=>reject(new Error('Could not load ONNX Runtime library'));document.head.appendChild(script)})}
+async function runOrtBackend(ort,provider){
+ const resp=await fetch('./tiny-add.onnx',{cache:'no-store'});if(!resp.ok)throw new Error('Local ONNX model could not be loaded');const model=await resp.arrayBuffer();
+ const session=await ort.InferenceSession.create(model,{executionProviders:[provider],graphOptimizationLevel:'disabled'});
+ try{const input=new ort.Tensor('float32',new Float32Array([2]),[1]);const results=await session.run({x:input});const output=results.y?.data?.[0];return Number(output)}finally{try{await session.release()}catch{}}
+}
+async function runOnnxCompatibility(){
+ const btn=document.getElementById('runOnnx');btn.disabled=true;btn.textContent='Testing…';document.getElementById('onnxStatus').textContent='Loading ONNX Runtime from jsDelivr and testing available execution providers.';
+ for(const id of ['ortLibrary','ortGpu','ortGl','ortCpu','ortVerify'])setOnnx(id,'pending','Testing…');
+ let ort=null, outputs=[];
+ try{
+  await loadScript('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.all.min.js');
+  ort=window.ort;if(!ort?.InferenceSession||!ort?.Tensor)throw new Error('Runtime loaded but API was not found');
+  ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
+  setOnnx('ortLibrary','pass','ONNX Runtime loaded · '+(ort.version||'version available'));
+ }catch(e){setOnnx('ortLibrary','fail',(e.message||'Runtime load failed').slice(0,45));document.getElementById('onnxStatus').textContent='Could not load ONNX Runtime. Check the internet connection and try again.';btn.disabled=false;btn.textContent='Run ONNX Runtime test';return}
+ for(const [provider,id,label] of [['webgpu','ortGpu','WebGPU'],['webgl','ortGl','WebGL'],['wasm','ortCpu','WebAssembly CPU']]){
+  try{const value=await runOrtBackend(ort,provider);outputs.push({provider,value});setOnnx(id,'pass',`${label} ran · output ${Number(value).toFixed(3)}`)}
+  catch(e){setOnnx(id,'warn',(e.message||`${label} unavailable`).slice(0,48))}
+ }
+ const good=outputs.some(x=>Math.abs(x.value-4)<1e-5);
+ setOnnx('ortVerify',good?'pass':'fail',good?'Expected output 4.000 verified':'No backend produced the expected result');
+ const gpu=outputs.find(x=>x.provider==='webgpu'),gl=outputs.find(x=>x.provider==='webgl'),cpu=outputs.find(x=>x.provider==='wasm');
+ document.getElementById('onnxStatus').textContent=good?`ONNX inference verified. ${gpu?'WebGPU works. ':''}${gl?'WebGL works. ':''}${cpu?'CPU fallback works. ':''}This is a tiny operator test, not a diffusion model.`:'ONNX Runtime loaded, but no provider completed the numerical test. Send the provider results.';
+ btn.disabled=false;btn.textContent='Run ONNX Runtime test';
+}
+const ortButton=document.getElementById('runOnnx');if(ortButton)ortButton.addEventListener('click',runOnnxCompatibility);
