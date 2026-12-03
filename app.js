@@ -249,3 +249,40 @@ async function runOnnxCompatibility(){
  btn.disabled=false;btn.textContent='Run ONNX Runtime test';
 }
 const ortButton=document.getElementById('runOnnx');if(ortButton)ortButton.addEventListener('click',runOnnxCompatibility);
+
+
+// Stage 7: download and load one genuine trained Tiny SD component.
+const S7_URL='https://huggingface.co/cursedhelm/aderpy-deepdreamer-onnx/resolve/main/tiny-sd-web-q4f16/text_encoder/model.onnx';
+const S7_DB='pis-model-cache-v1', S7_KEY='tiny-sd-q4f16-text-encoder';
+function s7set(id,state,label){const el=document.getElementById(id);if(el){el.className='status '+state;el.textContent=label}}
+function s7db(){return new Promise((resolve,reject)=>{const req=indexedDB.open(S7_DB,1);req.onupgradeneeded=()=>req.result.createObjectStore('models');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function s7get(){const db=await s7db();return new Promise((resolve,reject)=>{const tx=db.transaction('models','readonly');const req=tx.objectStore('models').get(S7_KEY);req.onsuccess=()=>{db.close();resolve(req.result||null)};req.onerror=()=>{db.close();reject(req.error)}})}
+async function s7put(buf){const db=await s7db();return new Promise((resolve,reject)=>{const tx=db.transaction('models','readwrite');tx.objectStore('models').put(buf,S7_KEY);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)}})}
+async function s7download(){
+ let cached=await s7get();if(cached instanceof ArrayBuffer && cached.byteLength>1000000){s7set('s7Download','pass','Already stored · '+(cached.byteLength/1048576).toFixed(1)+' MB');return cached}
+ s7set('s7Download','pending','Connecting to Hugging Face…');
+ const response=await fetch(S7_URL,{mode:'cors',cache:'no-store'});if(!response.ok)throw new Error('Model download returned HTTP '+response.status);
+ const total=Number(response.headers.get('content-length'))||0; if(total>100*1024*1024)throw new Error('Unexpected file size above 100 MB; download stopped');
+ let chunks=[],loaded=0; if(response.body&&response.body.getReader){const reader=response.body.getReader();while(true){const part=await reader.read();if(part.done)break;chunks.push(part.value);loaded+=part.value.byteLength;s7set('s7Download','pending',`${(loaded/1048576).toFixed(1)} MB downloaded${total?' / '+(total/1048576).toFixed(1)+' MB':''}`);if(loaded>100*1024*1024){try{await reader.cancel()}catch{}throw new Error('Download exceeded 100 MB safety limit')}}}else{const b=await response.arrayBuffer();loaded=b.byteLength;if(loaded>100*1024*1024)throw new Error('Download exceeded 100 MB safety limit');chunks=[new Uint8Array(b)]}
+ const all=new Uint8Array(loaded);let offset=0;for(const c of chunks){all.set(c,offset);offset+=c.byteLength}if(loaded<1000000)throw new Error('Downloaded file is unexpectedly small');const buffer=all.buffer;await s7put(buffer);return buffer;
+}
+async function runStage7(){
+ const btn=document.getElementById('runStage7');btn.disabled=true;btn.textContent='Working…';const status=document.getElementById('stage7Status');
+ for(const id of ['s7Download','s7Storage','s7Graph','s7Gpu','s7Inputs'])s7set(id,'pending','Working…');
+ let session=null;
+ try{
+  const buffer=await s7download();s7set('s7Download','pass',(buffer.byteLength/1048576).toFixed(1)+' MB downloaded / cached');
+  const verify=await s7get();if(!(verify instanceof ArrayBuffer)||verify.byteLength!==buffer.byteLength)throw new Error('IndexedDB verification failed');s7set('s7Storage','pass','Stored locally · '+(verify.byteLength/1048576).toFixed(1)+' MB');
+  if(!window.ort){await loadScript('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.all.min.js');window.ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/'}
+  const ort=window.ort;if(!ort?.InferenceSession)throw new Error('ONNX Runtime API unavailable');
+  const options={executionProviders:['webgpu'],graphOptimizationLevel:'basic'};
+  session=await ort.InferenceSession.create(new Uint8Array(verify),options);
+  s7set('s7Graph','pass','Actual text-encoder ONNX graph loaded');
+  s7set('s7Gpu','pass','WebGPU session initialised');
+  const details=(session.inputNames||[]).map(n=>{const m=session.inputMetadata?.[n];return n+(m?.dimensions?' ['+m.dimensions.join('×')+']':'')}).join('; ');
+  s7set('s7Inputs','pass',details?details.slice(0,110):'Inputs detected · metadata unavailable');
+  status.textContent='Success: the trained Tiny SD text-encoder graph was downloaded, stored locally and opened in an ONNX Runtime WebGPU session. No image inference has been run yet.';
+ }catch(e){const msg=(e?.message||String(e)).slice(0,150);if(document.getElementById('s7Download').textContent.includes('MB downloaded')||document.getElementById('s7Download').textContent.includes('Already stored')){if(document.getElementById('s7Storage').textContent==='Working…')s7set('s7Storage','warn','Storage or verification incomplete')}if(document.getElementById('s7Graph').textContent==='Working…')s7set('s7Graph','fail',msg.slice(0,70));if(document.getElementById('s7Gpu').textContent==='Working…')s7set('s7Gpu','warn','Could not confirm GPU session');if(document.getElementById('s7Inputs').textContent==='Working…')s7set('s7Inputs','warn','Not reached');status.textContent='Stage 7 could not complete: '+msg+'. Send the results; do not repeatedly download if the graph load failed.';
+ }finally{if(session){try{await session.release()}catch{}}btn.disabled=false;btn.textContent='Run text-encoder test again'}
+}
+const s7btn=document.getElementById('runStage7');if(s7btn)s7btn.addEventListener('click',runStage7);
