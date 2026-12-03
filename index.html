@@ -35,20 +35,6 @@
 <p class="notice" id="generateNotice">The local image-generation model has not been installed yet. This screen currently saves prompts only.</p>
 
 <div class="divider"></div>
-<h3>Stage 7 · First trained model component</h3>
-<p class="sub">Downloads the Tiny SD quantised text-encoder ONNX graph (about 69.6 MB) from Hugging Face, saves it in this app's IndexedDB, then attempts to create an ONNX Runtime WebGPU session. This is a real trained model component, but not yet a complete image generator.</p>
-<div class="card-note"><b>Before you start</b><p>This will download approximately 70 MB from Hugging Face and load the ONNX Runtime library from jsDelivr if it is not already cached. The model file is stored locally in this browser's IndexedDB. No photos or prompts are sent. Keep the app open, preferably on Wi-Fi, and do not switch apps during the test.</p></div>
-<button class="primary" id="runStage7">Download and test text encoder</button>
-<div id="stage7Status" class="notice" role="status">Not started. No model weights have been downloaded yet.</div>
-<div class="diag-list">
-<div class="diag-row"><div><b>Model download</b><small>Tiny SD q4f16 text encoder · approximately 69.6 MB</small></div><span class="status pending" id="s7Download">Not started</span></div>
-<div class="diag-row"><div><b>Local storage</b><small>Save and verify model bytes in IndexedDB</small></div><span class="status pending" id="s7Storage">Not tested</span></div>
-<div class="diag-row"><div><b>ONNX graph load</b><small>Create session from the actual trained text-encoder graph</small></div><span class="status pending" id="s7Graph">Not tested</span></div>
-<div class="diag-row"><div><b>WebGPU provider</b><small>Attempt to initialise the graph on the iPhone GPU</small></div><span class="status pending" id="s7Gpu">Not tested</span></div>
-<div class="diag-row"><div><b>Graph inputs</b><small>Report input names and dimensions if session loads</small></div><span class="status pending" id="s7Inputs">Not tested</span></div>
-</div>
-<div class="card-note"><b>Important</b><p>A successful graph load is not yet text-to-image generation. The text encoder needs tokenisation and correct input tensors, and the UNet, scheduler and VAE decoder are also required for a complete pipeline. The full quantised model variant is approximately 707 MB. We are deliberately testing one component first.</p></div>
-<div class="card-note"><b>Model and licence</b><p>Model: cursedhelm/aderpy-deepdreamer-onnx, tiny-sd-web-q4f16/text_encoder/model.onnx. Based on segmind/tiny-sd. Licence: CreativeML Open RAIL-M; review its use restrictions before use or redistribution.</p></div>
 
 </section>
 
@@ -70,20 +56,6 @@
 <button class="secondary" id="savePhoto" disabled>Save edited photo</button>
 
 <div class="divider"></div>
-<h3>Stage 7 · First trained model component</h3>
-<p class="sub">Downloads the Tiny SD quantised text-encoder ONNX graph (about 69.6 MB) from Hugging Face, saves it in this app's IndexedDB, then attempts to create an ONNX Runtime WebGPU session. This is a real trained model component, but not yet a complete image generator.</p>
-<div class="card-note"><b>Before you start</b><p>This will download approximately 70 MB from Hugging Face and load the ONNX Runtime library from jsDelivr if it is not already cached. The model file is stored locally in this browser's IndexedDB. No photos or prompts are sent. Keep the app open, preferably on Wi-Fi, and do not switch apps during the test.</p></div>
-<button class="primary" id="runStage7">Download and test text encoder</button>
-<div id="stage7Status" class="notice" role="status">Not started. No model weights have been downloaded yet.</div>
-<div class="diag-list">
-<div class="diag-row"><div><b>Model download</b><small>Tiny SD q4f16 text encoder · approximately 69.6 MB</small></div><span class="status pending" id="s7Download">Not started</span></div>
-<div class="diag-row"><div><b>Local storage</b><small>Save and verify model bytes in IndexedDB</small></div><span class="status pending" id="s7Storage">Not tested</span></div>
-<div class="diag-row"><div><b>ONNX graph load</b><small>Create session from the actual trained text-encoder graph</small></div><span class="status pending" id="s7Graph">Not tested</span></div>
-<div class="diag-row"><div><b>WebGPU provider</b><small>Attempt to initialise the graph on the iPhone GPU</small></div><span class="status pending" id="s7Gpu">Not tested</span></div>
-<div class="diag-row"><div><b>Graph inputs</b><small>Report input names and dimensions if session loads</small></div><span class="status pending" id="s7Inputs">Not tested</span></div>
-</div>
-<div class="card-note"><b>Important</b><p>A successful graph load is not yet text-to-image generation. The text encoder needs tokenisation and correct input tensors, and the UNet, scheduler and VAE decoder are also required for a complete pipeline. The full quantised model variant is approximately 707 MB. We are deliberately testing one component first.</p></div>
-<div class="card-note"><b>Model and licence</b><p>Model: cursedhelm/aderpy-deepdreamer-onnx, tiny-sd-web-q4f16/text_encoder/model.onnx. Based on segmind/tiny-sd. Licence: CreativeML Open RAIL-M; review its use restrictions before use or redistribution.</p></div>
 
 </section>
 
@@ -94,20 +66,6 @@
 <button class="secondary" id="clearHistory">Clear prompt history</button>
 
 <div class="divider"></div>
-<h3>Stage 7 · First trained model component</h3>
-<p class="sub">Downloads the Tiny SD quantised text-encoder ONNX graph (about 69.6 MB) from Hugging Face, saves it in this app's IndexedDB, then attempts to create an ONNX Runtime WebGPU session. This is a real trained model component, but not yet a complete image generator.</p>
-<div class="card-note"><b>Before you start</b><p>This will download approximately 70 MB from Hugging Face and load the ONNX Runtime library from jsDelivr if it is not already cached. The model file is stored locally in this browser's IndexedDB. No photos or prompts are sent. Keep the app open, preferably on Wi-Fi, and do not switch apps during the test.</p></div>
-<button class="primary" id="runStage7">Download and test text encoder</button>
-<div id="stage7Status" class="notice" role="status">Not started. No model weights have been downloaded yet.</div>
-<div class="diag-list">
-<div class="diag-row"><div><b>Model download</b><small>Tiny SD q4f16 text encoder · approximately 69.6 MB</small></div><span class="status pending" id="s7Download">Not started</span></div>
-<div class="diag-row"><div><b>Local storage</b><small>Save and verify model bytes in IndexedDB</small></div><span class="status pending" id="s7Storage">Not tested</span></div>
-<div class="diag-row"><div><b>ONNX graph load</b><small>Create session from the actual trained text-encoder graph</small></div><span class="status pending" id="s7Graph">Not tested</span></div>
-<div class="diag-row"><div><b>WebGPU provider</b><small>Attempt to initialise the graph on the iPhone GPU</small></div><span class="status pending" id="s7Gpu">Not tested</span></div>
-<div class="diag-row"><div><b>Graph inputs</b><small>Report input names and dimensions if session loads</small></div><span class="status pending" id="s7Inputs">Not tested</span></div>
-</div>
-<div class="card-note"><b>Important</b><p>A successful graph load is not yet text-to-image generation. The text encoder needs tokenisation and correct input tensors, and the UNet, scheduler and VAE decoder are also required for a complete pipeline. The full quantised model variant is approximately 707 MB. We are deliberately testing one component first.</p></div>
-<div class="card-note"><b>Model and licence</b><p>Model: cursedhelm/aderpy-deepdreamer-onnx, tiny-sd-web-q4f16/text_encoder/model.onnx. Based on segmind/tiny-sd. Licence: CreativeML Open RAIL-M; review its use restrictions before use or redistribution.</p></div>
 
 </section>
 
