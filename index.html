@@ -116,6 +116,20 @@
 <div class="card-note"><b>What this test tells us</b><p>It gives us a basic indication of GPU buffer allocation and readback under Safari. It is not a measurement of total available RAM, does not load neural-network weights, and cannot guarantee that a diffusion model will run.</p></div>
 <div class="card-note"><b>Privacy</b><p>The test uses generated zero-filled buffers locally. It does not access your photos, send prompts, contact a model provider or download model files.</p></div>
 <div class="card-note"><b>Important</b><p>A successful WebGPU test does not prove that a large diffusion model will fit in Safari's memory. We will need a separate model-specific memory and performance test before downloading multi-gigabyte weights.</p></div>
+
+<div class="divider"></div>
+<h3>Stage 5 · Real model readiness check</h3>
+<p class="sub">Checks whether this Safari session can reach the model repository, report sufficient browser storage, and expose the GPU limits needed before downloading a real quantised diffusion model. It does not download model weights.</p>
+<button class="primary" id="runModelReady">Run model readiness check</button>
+<div id="modelReadyStatus" class="notice" role="status">Not run yet. No model files will be downloaded by this check.</div>
+<div class="diag-list">
+<div class="diag-row"><div><b>Model repository access</b><small>Check access to the selected Tiny SD model repository</small></div><span class="status pending" id="repoAccess">Not tested</span></div>
+<div class="diag-row"><div><b>Browser storage headroom</b><small>Compare reported available quota with an estimated 1 GB test model</small></div><span class="status pending" id="modelStorage">Not tested</span></div>
+<div class="diag-row"><div><b>GPU storage-buffer limit</b><small>Check the reported maximum storage binding size</small></div><span class="status pending" id="modelGpuLimit">Not tested</span></div>
+</div>
+<div class="card-note"><b>Candidate model</b><p>We are evaluating a quantised Tiny SD ONNX model variant listed at approximately 707 MB. The model is intended for local browser inference through ONNX Runtime Web and WebGPU. Actual runtime compatibility and memory use still need to be tested.</p></div>
+<div class="card-note"><b>Privacy</b><p>This check requests public model-repository metadata only. It does not upload photos, prompts or personal files, and it does not download model weights. The next stage will ask before downloading the model.</p></div>
+
 </section>
 </main>
 <footer><span>Personal Image Studio</span><span>iPhone diagnostic build</span></footer>

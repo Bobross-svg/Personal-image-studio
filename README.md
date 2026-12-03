@@ -1,26 +1,23 @@
-# Personal Image Studio — Stage 4 iterative denoising pipeline test
+# Personal Image Studio — Stage 5 model readiness check
 
-Upload all files in this package to the root of the existing GitHub Pages repository, replacing files with matching names. This update retains Create, Edit, Library, Device Check, Stage 2 GPU capacity testing and Stage 3 local neural-network inference.
+Upload all files in this package to the root of the existing GitHub Pages repository, replacing files with matching names. Keep the existing website URL.
 
-## New in Stage 4
-- Runs a 64 × 64 generated noise field through WebGPU.
-- Executes 24 iterative GPU refinement passes using two alternating buffers.
-- Reads the result back, checks for finite values, and displays a small preview.
-- Allows the preview to be saved as a PNG.
-- No user photos, prompts, model downloads, or external inference services are involved.
+## What Stage 5 does
+- Keeps the previous Create, Edit, Library and Device Check features, including Stages 2–4.
+- Checks access to public metadata for the candidate quantised Tiny SD ONNX repository.
+- Checks browser-reported storage headroom against a 1 GB estimate.
+- Checks the WebGPU maximum storage-buffer binding limit.
+- Does not download model weights or upload photos/prompts.
 
-## Important technical distinction
-This is a sampler-pipeline mechanics test, not a trained diffusion model. Its refinement operation is a simple fixed neighbourhood-smoothing calculation, not a learned denoiser. The abstract output is not AI-generated artwork. Passing verifies repeated GPU compute, buffer alternation, readback and preview conversion only. It does not establish compatibility with a real diffusion model or production image generation.
+The candidate is the quantised `tiny-sd-web-q4f16` variant listed at approximately 707 MB in the model repository. This is only a candidate: Safari/ONNX Runtime Web compatibility, actual peak memory and successful generation are not yet proven. Model licensing and use restrictions must be respected.
 
-## Update from iPhone
-1. Download and extract the ZIP in the iPhone Files app.
-2. Open the existing GitHub repository in Safari.
-3. Choose Add file > Upload files.
-4. Select all files inside the extracted `stage3` folder and upload them to the repository root, replacing files with matching names.
+## Install from iPhone
+1. Download and extract the ZIP in Files.
+2. Open the existing GitHub repository.
+3. Choose Add file → Upload files.
+4. Open the extracted `stage3` folder and upload all files into the repository root, replacing files with matching names.
 5. Commit the changes.
-6. Reopen the existing GitHub Pages address. If the old build remains visible, close the tab, reopen the address and refresh.
+6. Reopen the same GitHub Pages URL. If the old version remains, close the Home Screen app, open the URL in Safari, refresh, then reopen the Home Screen app.
 
-## Run the test
-Open Device check, scroll to Stage 4 · Iterative denoising pipeline, and tap Run denoising pipeline test. Keep Safari open until it completes. If successful, a 64 × 64 abstract preview appears and can be saved.
-
-The service worker cache version is updated so the new app shell can replace the previous cached build.
+## Run
+Open Device check → Stage 5 · Real model readiness check → Run model readiness check. Send a screenshot of all three results.

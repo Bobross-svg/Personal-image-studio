@@ -191,3 +191,31 @@ fn hash32(v0:u32)->u32{var v=v0;v=(v^(v>>16u))*0x7feb352du;v=(v^(v>>15u))*0x846c
 }
 $("#runDenoise").addEventListener("click",runDenoisePipeline);
 $("#saveDenoise").addEventListener("click",()=>{const c=$("#denoiseCanvas");if(c.hidden)return;const a=document.createElement("a");a.download="personal-image-studio-denoising-test.png";a.href=c.toDataURL("image/png");a.click()});
+
+
+function setModelReady(id,state,label){const el=$("#"+id);if(!el)return;el.className="status "+state;el.textContent=label}
+async function runModelReadiness(){
+ const btn=$("#runModelReady");btn.disabled=true;btn.textContent="Checking…";$("#modelReadyStatus").textContent="Checking public model metadata, browser storage and GPU limits. No model weights are downloaded.";
+ for(const id of ["repoAccess","modelStorage","modelGpuLimit"])setModelReady(id,"pending","Checking…");
+ let ok=true;
+ try{
+  const response=await fetch("https://huggingface.co/api/models/cursedhelm/aderpy-deepdreamer-onnx",{method:"GET",headers:{"Accept":"application/json"},cache:"no-store"});
+  if(!response.ok)throw new Error("Repository returned HTTP "+response.status);
+  const info=await response.json();
+  setModelReady("repoAccess","pass",info.id||"Repository reachable");
+ }catch(e){ok=false;setModelReady("repoAccess","fail",(e.message||"Could not reach repository").slice(0,40));}
+ try{
+  const est=await navigator.storage?.estimate?.();
+  if(!est||!Number.isFinite(est.quota)){setModelReady("modelStorage","warn","Quota unavailable");ok=false;}
+  else{const free=Math.max(0,est.quota-(est.usage||0));const needed=1024*1024*1024;const enough=free>=needed;setModelReady("modelStorage",enough?"pass":"warn",`${formatBytes(free)} reported free`);if(!enough)ok=false;}
+ }catch(e){setModelReady("modelStorage","warn","Could not estimate quota");ok=false;}
+ try{
+  if(!navigator.gpu)throw new Error("WebGPU unavailable");
+  const adapter=await navigator.gpu.requestAdapter();if(!adapter)throw new Error("No GPU adapter");
+  const device=await adapter.requestDevice();const lim=device.limits.maxStorageBufferBindingSize||0;device.destroy();
+  const good=lim>=64*1024*1024;setModelReady("modelGpuLimit",good?"pass":"warn",`${formatBytes(lim)} max storage binding`);if(!good)ok=false;
+ }catch(e){setModelReady("modelGpuLimit","fail",(e.message||"GPU check failed").slice(0,40));ok=false;}
+ $("#modelReadyStatus").textContent=ok?"Readiness checks passed. This is permission to attempt a carefully staged model download next, not proof that the diffusion model will run.":"One or more checks need attention. Do not download model weights yet; send the results so we can adjust the plan.";
+ btn.disabled=false;btn.textContent="Run model readiness check";
+}
+$("#runModelReady").addEventListener("click",runModelReadiness);
