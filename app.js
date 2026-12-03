@@ -68,4 +68,38 @@ async function runDiagnostics(){
 }
 $("#runDiagnostics").addEventListener("click",runDiagnostics);
 $("#storageRefresh").addEventListener("click",checkStorage);
+
+function setCapacity(id,state,label){const el=$("#"+id);if(!el)return;el.className="status "+state;el.textContent=label}
+async function runCapacityTest(){
+ const btn=$("#runCapacity");btn.disabled=true;btn.textContent="Testing…";$("#capacityStatus").textContent="Requesting the GPU and testing buffer sizes. Keep Safari open.";
+ for(const id of ["gpuLimits","cap8","cap16","cap32","cap64"])setCapacity(id,"pending","Testing…");
+ let device;
+ try{
+  if(!navigator.gpu)throw new Error("WebGPU is not available in this browser session");
+  const adapter=await navigator.gpu.requestAdapter();if(!adapter)throw new Error("No GPU adapter returned");
+  device=await adapter.requestDevice();
+  const max=formatBytes(device.limits.maxBufferSize||0);const storage=formatBytes(device.limits.maxStorageBufferBindingSize||0);
+  setCapacity("gpuLimits","pass",`Buffer ${max} · storage ${storage}`);
+  const stages=[8,16,32,64];let passed=[];
+  for(const mb of stages){
+   const id="cap"+mb;
+   try{
+    const size=mb*1024*1024;
+    if(size>device.limits.maxBufferSize)throw new Error("Above reported GPU buffer limit");
+    const start=performance.now();
+    const buffer=device.createBuffer({size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST});
+    const read=device.createBuffer({size:4096,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+    const encoder=device.createCommandEncoder();encoder.clearBuffer(buffer);encoder.copyBufferToBuffer(buffer,0,read,0,4096);device.queue.submit([encoder.finish()]);
+    await read.mapAsync(GPUMapMode.READ);const bytes=new Uint8Array(read.getMappedRange());const good=bytes.slice(0,64).every(v=>v===0);read.unmap();
+    const elapsed=Math.round(performance.now()-start);buffer.destroy();read.destroy();
+    if(!good)throw new Error("Readback verification failed");
+    passed.push(mb);setCapacity(id,"pass",`Passed · ${elapsed} ms`);
+   }catch(e){setCapacity(id,"fail",(e.message||"Failed").slice(0,34));for(const later of stages.filter(x=>x>mb))setCapacity("cap"+later,"warn","Skipped");break}
+  }
+  $("#capacityStatus").textContent=passed.length===4?"All four buffer stages passed. This is encouraging, but it is not a model compatibility result.":`${passed.length} of 4 buffer stages passed. This is useful diagnostic information; do not download a large model yet.`;
+ }catch(e){setCapacity("gpuLimits","fail",(e.message||"GPU unavailable").slice(0,34));$("#capacityStatus").textContent="The capacity test could not complete: "+(e.message||"unknown error")}
+ finally{try{device?.destroy()}catch{}btn.disabled=false;btn.textContent="Run GPU capacity test"}
+}
+$("#runCapacity").addEventListener("click",runCapacityTest);
+
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}

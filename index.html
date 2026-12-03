@@ -77,6 +77,20 @@
 <div class="diag-row"><div><b>Storage estimate</b><small>Browser-reported quota and current usage</small></div><span class="status pending">Not tested</span></div>
 </div>
 <div class="card-note"><b>Model plan</b><p>Target budget: 10 GB. Preferred profile: balanced quality. No model files are downloaded by this diagnostic build. Browser storage quotas are not a guarantee that a model of that size can be stored or run.</p></div>
+<div class="divider"></div>
+<h3>Stage 2 · GPU capacity test</h3>
+<p class="sub">A cautious test of progressively larger GPU buffers. It does not download a model or upload any data.</p>
+<button class="primary" id="runCapacity">Run GPU capacity test</button>
+<div id="capacityStatus" class="notice" role="status">Not run yet. This test allocates up to 64 MB at a time, then releases it.</div>
+<div class="diag-list">
+<div class="diag-row"><div><b>GPU limits</b><small>Reported buffer and storage limits</small></div><span class="status pending" id="gpuLimits">Not tested</span></div>
+<div class="diag-row"><div><b>8 MB buffer</b><small>Allocate, clear and read back</small></div><span class="status pending" id="cap8">Not tested</span></div>
+<div class="diag-row"><div><b>16 MB buffer</b><small>Allocate, clear and read back</small></div><span class="status pending" id="cap16">Not tested</span></div>
+<div class="diag-row"><div><b>32 MB buffer</b><small>Allocate, clear and read back</small></div><span class="status pending" id="cap32">Not tested</span></div>
+<div class="diag-row"><div><b>64 MB buffer</b><small>Allocate, clear and read back</small></div><span class="status pending" id="cap64">Not tested</span></div>
+</div>
+<div class="card-note"><b>What this test tells us</b><p>It gives us a basic indication of GPU buffer allocation and readback under Safari. It is not a measurement of total available RAM, does not load neural-network weights, and cannot guarantee that a diffusion model will run.</p></div>
+<div class="card-note"><b>Privacy</b><p>The test uses generated zero-filled buffers locally. It does not access your photos, send prompts, contact a model provider or download model files.</p></div>
 <div class="card-note"><b>Important</b><p>A successful WebGPU test does not prove that a large diffusion model will fit in Safari's memory. We will need a separate model-specific memory and performance test before downloading multi-gigabyte weights.</p></div>
 </section>
 </main>
