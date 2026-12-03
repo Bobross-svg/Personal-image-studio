@@ -6,58 +6,80 @@
 <meta name="theme-color" content="#f5f5f2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Personal Image Studio</title>
+<meta name="apple-mobile-web-app-title" content="Image Studio">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="stylesheet" href="styles.css">
+<title>Personal Image Studio</title>
 </head>
 <body>
-<header><div class="brand-mark">✳</div><div><div class="eyebrow">PERSONAL CREATIVE WORKSPACE</div><h1>Image Studio</h1></div><span class="local-pill">On-device first</span></header>
+<header><div class="brand-mark">✳</div><div><div class="eyebrow">PERSONAL CREATIVE WORKSPACE</div><h1>Image Studio</h1></div><span class="local-pill">Local-first</span></header>
 <main>
-  <nav class="tabs" aria-label="Main sections">
-    <button class="tab active" data-tab="create">Create</button>
-    <button class="tab" data-tab="edit">Edit</button>
-    <button class="tab" data-tab="library">Library</button>
-  </nav>
+<nav class="tabs" aria-label="Main sections">
+<button class="tab active" data-tab="create">Create</button>
+<button class="tab" data-tab="edit">Edit</button>
+<button class="tab" data-tab="library">Library</button>
+<button class="tab" data-tab="device">Device check</button>
+</nav>
 
-  <section id="create" class="panel active">
-    <p class="eyebrow">TEXT TO IMAGE</p><h2>Make something new.</h2>
-    <p class="sub">Describe the image in your own words. Choose a format and refine your prompt as needed.</p>
-    <label for="createPrompt">Your prompt</label>
-    <textarea id="createPrompt" rows="5" placeholder="A detailed cinematic photograph of ..."></textarea>
-    <div class="two">
-      <div><label for="ratio">Aspect ratio</label><select id="ratio"><option>Portrait</option><option>Square</option><option>Landscape</option></select></div>
-      <div><label for="quality">Quality profile</label><select id="quality"><option>Balanced</option><option>Fast</option><option>High detail</option></select></div>
-    </div>
-    <button class="primary" id="generate">Generate image</button>
-    <p class="notice" id="generateNotice">The image-generation model is not connected yet. This prototype saves your prompt locally; it does not pretend to generate an image.</p>
-  </section>
+<section id="create" class="panel active">
+<p class="eyebrow">TEXT TO IMAGE</p><h2>Make something new.</h2>
+<p class="sub">Describe the image in your own words. Your prompt history stays in this browser.</p>
+<label for="createPrompt">Your prompt</label>
+<textarea id="createPrompt" rows="5" placeholder="A detailed cinematic photograph of ..."></textarea>
+<div class="two">
+<div><label for="ratio">Aspect ratio</label><select id="ratio"><option>Portrait</option><option>Square</option><option>Landscape</option></select></div>
+<div><label for="quality">Quality profile</label><select id="quality"><option>Balanced</option><option>Fast</option><option>High detail</option></select></div>
+</div>
+<button class="primary" id="generate">Save prompt</button>
+<p class="notice" id="generateNotice">The local image-generation model has not been installed yet. This screen currently saves prompts only.</p>
+</section>
 
-  <section id="edit" class="panel">
-    <p class="eyebrow">PHOTO EDITOR</p><h2>Make it yours.</h2>
-    <p class="sub">Choose a photo, describe the change, or use the quick adjustments below.</p>
-    <label class="upload" for="photoInput">＋ Choose a photo from this iPhone</label>
-    <input id="photoInput" type="file" accept="image/*" hidden>
-    <div class="preview-wrap"><img id="preview" alt="Selected photo preview" hidden><div id="emptyPreview">Your selected photo will appear here</div></div>
-    <label for="editPrompt">Describe the edit</label>
-    <textarea id="editPrompt" rows="4" placeholder="For example: replace the background with a forest at sunrise; keep the subject unchanged."></textarea>
-    <label class="switch-row"><input type="checkbox" id="preserve" checked> Preserve everything outside the requested edit</label>
-    <button class="primary" id="applyPrompt">Apply AI edit</button>
-    <p class="notice" id="editNotice">Prompt-based editing requires an on-device editing model, which is not connected in this prototype.</p>
-    <div class="divider"></div><h3>Quick adjustments</h3>
-    <div class="range"><label for="brightness">Brightness</label><input id="brightness" type="range" min="50" max="150" value="100"></div>
-    <div class="range"><label for="contrast">Contrast</label><input id="contrast" type="range" min="50" max="180" value="100"></div>
-    <div class="range"><label for="saturation">Saturation</label><input id="saturation" type="range" min="0" max="200" value="100"></div>
-    <button class="secondary" id="savePhoto" disabled>Save edited photo</button>
-  </section>
+<section id="edit" class="panel">
+<p class="eyebrow">PHOTO EDITOR</p><h2>Make it yours.</h2>
+<p class="sub">Choose a photo, describe the change, or use the quick adjustments below.</p>
+<label class="upload" for="photoInput">＋ Choose a photo from this iPhone</label>
+<input id="photoInput" type="file" accept="image/*" hidden>
+<div class="preview-wrap"><img id="preview" alt="Selected photo preview" hidden><div id="emptyPreview">Your selected photo will appear here</div></div>
+<label for="editPrompt">Describe the edit</label>
+<textarea id="editPrompt" rows="4" placeholder="Replace the background with a forest at sunrise; keep the subject unchanged."></textarea>
+<label class="switch-row"><input type="checkbox" id="preserve" checked> Preserve everything outside the requested edit</label>
+<button class="primary" id="applyPrompt">Save edit prompt</button>
+<p class="notice" id="editNotice">Prompt-based AI editing is not connected yet. Your prompt will be saved locally.</p>
+<div class="divider"></div><h3>Quick adjustments</h3>
+<div class="range"><label for="brightness">Brightness</label><input id="brightness" type="range" min="50" max="150" value="100"></div>
+<div class="range"><label for="contrast">Contrast</label><input id="contrast" type="range" min="50" max="180" value="100"></div>
+<div class="range"><label for="saturation">Saturation</label><input id="saturation" type="range" min="0" max="200" value="100"></div>
+<button class="secondary" id="savePhoto" disabled>Save edited photo</button>
+</section>
 
-  <section id="library" class="panel">
-    <p class="eyebrow">PRIVATE WORKSPACE</p><h2>Your library.</h2>
-    <p class="sub">This first version keeps prompt history on this device. A full image library will be added with the generation engine.</p>
-    <div id="history" class="history"><p class="empty">No saved prompts yet.</p></div>
-    <button class="secondary" id="clearHistory">Clear prompt history</button>
-  </section>
+<section id="library" class="panel">
+<p class="eyebrow">PRIVATE WORKSPACE</p><h2>Your library.</h2>
+<p class="sub">Your prompt history is saved in this browser on this iPhone.</p>
+<div id="history" class="history"><p class="empty">No saved prompts yet.</p></div>
+<button class="secondary" id="clearHistory">Clear prompt history</button>
+</section>
+
+<section id="device" class="panel">
+<p class="eyebrow">COMPATIBILITY & STORAGE</p><h2>Device check.</h2>
+<p class="sub">Run these checks in Safari on your iPhone. They test browser capabilities, not the performance of a full image model.</p>
+<div class="diag-actions">
+<button class="primary" id="runDiagnostics">Run device checks</button>
+<button class="secondary" id="storageRefresh">Refresh storage</button>
+</div>
+<div id="diagStatus" class="notice" role="status">Ready to test. Keep this page open while the checks run.</div>
+<div class="diag-list" id="diagResults">
+<div class="diag-row"><div><b>WebGPU API</b><small>Browser GPU-compute support</small></div><span class="status pending">Not tested</span></div>
+<div class="diag-row"><div><b>GPU adapter</b><small>Can Safari access a GPU adapter?</small></div><span class="status pending">Not tested</span></div>
+<div class="diag-row"><div><b>GPU compute test</b><small>Small compute shader and readback</small></div><span class="status pending">Not tested</span></div>
+<div class="diag-row"><div><b>IndexedDB</b><small>Local database for app data</small></div><span class="status pending">Not tested</span></div>
+<div class="diag-row"><div><b>Persistent storage</b><small>Whether browser storage can be protected from eviction</small></div><span class="status pending">Not tested</span></div>
+<div class="diag-row"><div><b>Storage estimate</b><small>Browser-reported quota and current usage</small></div><span class="status pending">Not tested</span></div>
+</div>
+<div class="card-note"><b>Model plan</b><p>Target budget: 10 GB. Preferred profile: balanced quality. No model files are downloaded by this diagnostic build. Browser storage quotas are not a guarantee that a model of that size can be stored or run.</p></div>
+<div class="card-note"><b>Important</b><p>A successful WebGPU test does not prove that a large diffusion model will fit in Safari's memory. We will need a separate model-specific memory and performance test before downloading multi-gigabyte weights.</p></div>
+</section>
 </main>
-<footer><span>Personal Image Studio</span><span>Prototype · Local-first</span></footer>
+<footer><span>Personal Image Studio</span><span>iPhone diagnostic build</span></footer>
 <script src="app.js"></script>
 </body></html>
