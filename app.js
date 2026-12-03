@@ -147,3 +147,47 @@ async function runLocalInference(){
  }finally{for(const b of buffers){try{b.destroy()}catch{}}try{device?.destroy()}catch{}btn.disabled=false;btn.textContent="Run local inference test"}
 }
 $("#runInference").addEventListener("click",runLocalInference);
+
+
+// Stage 4: local iterative denoising pipeline mechanics test (not a trained diffusion model).
+function setDenoise(id,state,label){const el=$("#"+id);if(!el)return;el.className="status "+state;el.textContent=label}
+async function runDenoisePipeline(){
+ const btn=$("#runDenoise");btn.disabled=true;btn.textContent="Running…";$("#saveDenoise").disabled=true;$("#denoiseStatus").textContent="Creating a 64 × 64 noise field and running 24 GPU refinement passes…";
+ for(const id of ["denoiseInit","denoisePasses","denoiseReadback"])setDenoise(id,"pending","Testing…");
+ let device,buffers=[];
+ try{
+  if(!navigator.gpu)throw new Error("WebGPU is not available in this Safari session");
+  const adapter=await navigator.gpu.requestAdapter();if(!adapter)throw new Error("No GPU adapter returned");device=await adapter.requestDevice();
+  const w=64,h=64,count=w*h,bytes=count*4;
+  const initCode=`@group(0) @binding(0) var<storage, read_write> field: array<f32>;
+fn hash32(v0:u32)->u32{var v=v0;v=(v^(v>>16u))*0x7feb352du;v=(v^(v>>15u))*0x846ca68bu;return v^(v>>16u);}
+@compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id:vec3<u32>){if(id.x>=64u||id.y>=64u){return;}let i=id.y*64u+id.x;let n=hash32(i+913u);field[i]=(f32(n&65535u)/32767.5)-1.0;}`;
+  const refineCode=`@group(0) @binding(0) var<storage, read> src: array<f32>;
+@group(0) @binding(1) var<storage, read_write> dst: array<f32>;
+@compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id:vec3<u32>){if(id.x>=64u||id.y>=64u){return;}let x=id.x;let y=id.y;let i=y*64u+x;let xl=select(x-1u,0u,x==0u);let xr=min(x+1u,63u);let yu=select(y-1u,0u,y==0u);let yd=min(y+1u,63u);let avg=(src[y*64u+xl]+src[y*64u+xr]+src[yu*64u+x]+src[yd*64u+x])*0.25;dst[i]=src[i]*0.78+avg*0.22;}`;
+  const initBuffer=device.createBuffer({size:bytes,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST});buffers.push(initBuffer);
+  const a=device.createBuffer({size:bytes,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST});buffers.push(a);
+  const b=device.createBuffer({size:bytes,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST});buffers.push(b);
+  const initModule=device.createShaderModule({code:initCode});const initInfo=await initModule.getCompilationInfo();if(initInfo.messages.some(m=>m.type==="error"))throw new Error("Noise shader compilation failed");
+  const initPipeline=device.createComputePipeline({layout:"auto",compute:{module:initModule,entryPoint:"main"}});
+  const initBind=device.createBindGroup({layout:initPipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:initBuffer}}]});
+  const encoder0=device.createCommandEncoder();const pass0=encoder0.beginComputePass();pass0.setPipeline(initPipeline);pass0.setBindGroup(0,initBind);pass0.dispatchWorkgroups(8,8);pass0.end();device.queue.submit([encoder0.finish()]);await device.queue.onSubmittedWorkDone();
+  setDenoise("denoiseInit","pass","Noise field created · 64 × 64");
+  const refineModule=device.createShaderModule({code:refineCode});const refineInfo=await refineModule.getCompilationInfo();if(refineInfo.messages.some(m=>m.type==="error"))throw new Error("Refinement shader compilation failed");
+  const pipeline=device.createComputePipeline({layout:"auto",compute:{module:refineModule,entryPoint:"main"}});
+  const start=performance.now();let src=initBuffer,dst=a;
+  for(let step=0;step<24;step++){
+   const bind=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:src}},{binding:1,resource:{buffer:dst}}]});
+   const enc=device.createCommandEncoder();const pass=enc.beginComputePass();pass.setPipeline(pipeline);pass.setBindGroup(0,bind);pass.dispatchWorkgroups(8,8);pass.end();device.queue.submit([enc.finish()]);
+   const old=src;src=dst;dst=(dst===a?b:a);
+  }
+  await device.queue.onSubmittedWorkDone();const elapsed=Math.round(performance.now()-start);setDenoise("denoisePasses","pass",`24 passes completed · ${elapsed} ms`);
+  const read=device.createBuffer({size:bytes,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});buffers.push(read);const copy=device.createCommandEncoder();copy.copyBufferToBuffer(src,0,read,0,bytes);device.queue.submit([copy.finish()]);await read.mapAsync(GPUMapMode.READ);const values=new Float32Array(read.getMappedRange().slice(0));read.unmap();
+  const canvas=$("#denoiseCanvas"),ctx=canvas.getContext("2d"),img=ctx.createImageData(w,h);let min=Infinity,max=-Infinity;
+  for(let i=0;i<count;i++){const v=values[i];if(!Number.isFinite(v))throw new Error("Non-finite output found in GPU result");min=Math.min(min,v);max=Math.max(max,v);const t=Math.max(0,Math.min(255,Math.round((v+1)*127.5)));const k=i*4;img.data[k]=Math.round(t*0.72);img.data[k+1]=Math.round(t*0.86);img.data[k+2]=t;img.data[k+3]=255;}
+  ctx.putImageData(img,0,0);canvas.hidden=false;$("#denoisePlaceholder").hidden=true;$("#saveDenoise").disabled=false;setDenoise("denoiseReadback","pass",`Readback verified · range ${min.toFixed(2)} to ${max.toFixed(2)}`);$("#denoiseStatus").textContent=`Success. The GPU created a noise field, completed 24 iterative refinement passes and returned a ${w} × ${h} preview in ${elapsed} ms. This is a pipeline test, not trained AI image generation.`;
+ }catch(e){for(const id of ["denoiseInit","denoisePasses","denoiseReadback"])if($("#"+id).classList.contains("pending"))setDenoise(id,"fail","Not completed");$("#denoiseStatus").textContent="Test could not complete: "+(e.message||"unknown error");}
+ finally{for(const b of buffers){try{b.destroy()}catch{}}try{device?.destroy()}catch{}btn.disabled=false;btn.textContent="Run denoising pipeline test"}
+}
+$("#runDenoise").addEventListener("click",runDenoisePipeline);
+$("#saveDenoise").addEventListener("click",()=>{const c=$("#denoiseCanvas");if(c.hidden)return;const a=document.createElement("a");a.download="personal-image-studio-denoising-test.png";a.href=c.toDataURL("image/png");a.click()});

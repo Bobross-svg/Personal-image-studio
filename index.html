@@ -100,6 +100,19 @@
 <div class="diag-row"><div><b>CPU / GPU agreement</b><small>Compare calculated outputs within a small tolerance</small></div><span class="status pending" id="modelCompare">Not tested</span></div>
 </div>
 <div class="card-note"><b>Important</b><p>This is genuine neural-network inference, but the network is deliberately tiny and is not an image-generation model. Passing proves that this specific small model can load and run; it does not establish that a diffusion model, image encoder or image editor will fit or run well.</p></div>
+<div class="divider"></div>
+<h3>Stage 4 · Iterative denoising pipeline</h3>
+<p class="sub">Runs a small 64 × 64 noise-refinement experiment through repeated GPU compute passes, then reads the result back and displays it. This tests the sampler pipeline mechanics, not a trained image-generation model.</p>
+<button class="primary" id="runDenoise">Run denoising pipeline test</button>
+<div id="denoiseStatus" class="notice" role="status">Not run yet. This uses generated noise only; it does not load photos or contact an external service.</div>
+<div class="preview-wrap" id="denoisePreviewWrap"><p id="denoisePlaceholder" class="empty">Your test image will appear here.</p><canvas id="denoiseCanvas" width="64" height="64" hidden style="width:100%;max-width:320px;image-rendering:pixelated"></canvas></div>
+<button class="secondary" id="saveDenoise" disabled>Save test image</button>
+<div class="diag-list">
+<div class="diag-row"><div><b>GPU noise initialization</b><small>Creates a small random latent field</small></div><span class="status pending" id="denoiseInit">Not tested</span></div>
+<div class="diag-row"><div><b>Repeated refinement</b><small>24 GPU compute passes using ping-pong buffers</small></div><span class="status pending" id="denoisePasses">Not tested</span></div>
+<div class="diag-row"><div><b>Readback and image conversion</b><small>Copies the result back and draws a preview</small></div><span class="status pending" id="denoiseReadback">Not tested</span></div>
+</div>
+<div class="card-note"><b>Important distinction</b><p>This is an iterative denoising pipeline demonstration, not a trained diffusion model. It uses a simple fixed smoothing operation rather than learned neural-network weights, so the abstract preview is not AI-generated artwork. A later stage must test a real trained image model and its runtime.</p></div>
 <div class="card-note"><b>What this test tells us</b><p>It gives us a basic indication of GPU buffer allocation and readback under Safari. It is not a measurement of total available RAM, does not load neural-network weights, and cannot guarantee that a diffusion model will run.</p></div>
 <div class="card-note"><b>Privacy</b><p>The test uses generated zero-filled buffers locally. It does not access your photos, send prompts, contact a model provider or download model files.</p></div>
 <div class="card-note"><b>Important</b><p>A successful WebGPU test does not prove that a large diffusion model will fit in Safari's memory. We will need a separate model-specific memory and performance test before downloading multi-gigabyte weights.</p></div>
