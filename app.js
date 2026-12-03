@@ -103,3 +103,47 @@ async function runCapacityTest(){
 $("#runCapacity").addEventListener("click",runCapacityTest);
 
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
+
+function setInference(id,state,label){const el=$("#"+id);if(!el)return;el.className="status "+state;el.textContent=label}
+function cpuForward(m){const h=[];for(let j=0;j<4;j++){let v=m.hiddenBias[j];for(let i=0;i<4;i++)v+=m.input[i]*m.hiddenWeights[j*4+i];h.push(Math.max(0,v))}const y=[];for(let k=0;k<2;k++){let v=m.outputBias[k];for(let j=0;j<4;j++)v+=h[j]*m.outputWeights[k*4+j];y.push(v)}return y}
+async function runLocalInference(){
+ const btn=$("#runInference");btn.disabled=true;btn.textContent="Running…";$("#inferenceStatus").textContent="Loading the bundled local model and running a small GPU forward pass…";
+ for(const id of ["modelLoad","modelGpu","modelCompare"])setInference(id,"pending","Testing…");
+ let device,buffers=[];
+ try{
+  const response=await fetch("./tiny-model.json",{cache:"no-store"});if(!response.ok)throw new Error("Could not load local model file (HTTP "+response.status+")");
+  const m=await response.json();
+  if(!Array.isArray(m.input)||m.input.length!==4||!Array.isArray(m.hiddenWeights)||m.hiddenWeights.length!==16||!Array.isArray(m.hiddenBias)||m.hiddenBias.length!==4||!Array.isArray(m.outputWeights)||m.outputWeights.length!==8||!Array.isArray(m.outputBias)||m.outputBias.length!==2)throw new Error("Model file has an unexpected structure");
+  setInference("modelLoad","pass",`${m.name} · loaded locally`);
+  if(!navigator.gpu)throw new Error("WebGPU is not available in this Safari session");
+  const adapter=await navigator.gpu.requestAdapter();if(!adapter)throw new Error("No GPU adapter returned");device=await adapter.requestDevice();
+  const packed=new Float32Array([...m.input,...m.hiddenWeights,...m.hiddenBias,...m.outputWeights,...m.outputBias]);
+  const weightBuffer=device.createBuffer({size:packed.byteLength,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});buffers.push(weightBuffer);device.queue.writeBuffer(weightBuffer,0,packed);
+  const outputBuffer=device.createBuffer({size:8,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC});buffers.push(outputBuffer);
+  const readBuffer=device.createBuffer({size:8,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});buffers.push(readBuffer);
+  const shader=`struct Weights { data: array<f32> };
+@group(0) @binding(0) var<storage, read> w: Weights;
+@group(0) @binding(1) var<storage, read_write> out: array<f32>;
+@compute @workgroup_size(2) fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+ let k=gid.x; if(k>=2u){return;}
+ var result=w.data[32u+k];
+ for(var j=0u;j<4u;j=j+1u){
+  var hidden=w.data[20u+j];
+  for(var i=0u;i<4u;i=i+1u){hidden=hidden+w.data[i]*w.data[4u+j*4u+i];}
+  hidden=max(0.0,hidden);
+  result=result+hidden*w.data[24u+k*4u+j];
+ }
+ out[k]=result;
+}`;
+  const module=device.createShaderModule({code:shader});const info=await module.getCompilationInfo();const errors=info.messages.filter(x=>x.type==="error");if(errors.length)throw new Error("GPU shader compilation failed");
+  const pipeline=device.createComputePipeline({layout:"auto",compute:{module,entryPoint:"main"}});
+  const bind=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:weightBuffer}},{binding:1,resource:{buffer:outputBuffer}}]});
+  const start=performance.now();const encoder=device.createCommandEncoder();const pass=encoder.beginComputePass();pass.setPipeline(pipeline);pass.setBindGroup(0,bind);pass.dispatchWorkgroups(1);pass.end();encoder.copyBufferToBuffer(outputBuffer,0,readBuffer,0,8);device.queue.submit([encoder.finish()]);await readBuffer.mapAsync(GPUMapMode.READ);const gpu=Array.from(new Float32Array(readBuffer.getMappedRange().slice(0)));readBuffer.unmap();const elapsed=Math.round(performance.now()-start);
+  setInference("modelGpu","pass",`Forward pass completed · ${elapsed} ms`);
+  const cpu=cpuForward(m);const err=Math.max(Math.abs(cpu[0]-gpu[0]),Math.abs(cpu[1]-gpu[1]));const good=Number.isFinite(err)&&err<0.0001;
+  setInference("modelCompare",good?"pass":"fail",good?`Outputs agree · max error ${err.toExponential(1)}`:`Mismatch · max error ${err.toExponential(1)}`);
+  $("#inferenceStatus").textContent=good?`Success. Local model loaded and ran on the GPU. GPU outputs: ${gpu.map(x=>x.toFixed(5)).join(", ")}. This is a tiny test network, not image generation.`:"The GPU ran, but its outputs did not match the CPU reference closely enough.";
+ }catch(e){if($("#modelLoad").classList.contains("pending"))setInference("modelLoad","fail",(e.message||"Load failed").slice(0,40));if($("#modelGpu").classList.contains("pending"))setInference("modelGpu","fail","Not completed");if($("#modelCompare").classList.contains("pending"))setInference("modelCompare","warn","Not reached");$("#inferenceStatus").textContent="Test could not complete: "+(e.message||"unknown error");
+ }finally{for(const b of buffers){try{b.destroy()}catch{}}try{device?.destroy()}catch{}btn.disabled=false;btn.textContent="Run local inference test"}
+}
+$("#runInference").addEventListener("click",runLocalInference);
